@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>婚活タイプ診断 | eight infinity love</title>
+  <style>
+    :root {
+      --pink:       #F4A8B8;
+      --pink-dark:  #E0728E;
+      --coral:      #FF8FA3;
+      --gold:       #C9A84C;
+      --gold-light: #EDD078;
+      --bg:         #FFF8F5;
+      --white:      #FFFFFF;
+      --text:       #4A4A4A;
+      --muted:      #999999;
+      --border:     #F5DDE5;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Hiragino Kaku Gothic ProN', 'ヒラギノ角ゴ ProN W3',
+                   'Noto Sans JP', 'Yu Gothic', sans-serif;
+      background: #EDE8E5;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 430px;
+      background: var(--bg);
+      min-height: 100vh;
+      position: relative;
+    }
+
+    /* ── Screen management ── */
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* ── Shared: logo ── */
+    .logo-block { text-align: center; }
+    .logo-block img { height: auto; display: inline-block; }
+
+    /* ── Shared: decorative lines ── */
+    .gold-line {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      margin: 0 32px;
+    }
+
+    /* ── Shared: section banners ── */
+    .banner {
+      color: white;
+      font-size: 14px;
+      font-weight: bold;
+      text-align: center;
+      padding: 11px 36px;
+      margin: 20px 0 14px;
+      position: relative;
+    }
+    .banner::before { content: '✦'; position: absolute; left: 13px; opacity: .5; font-size: 11px; top: 50%; transform: translateY(-50%); }
+    .banner::after  { content: '✦'; position: absolute; right: 13px; opacity: .5; font-size: 11px; top: 50%; transform: translateY(-50%); }
+    .banner-pink   { background: linear-gradient(135deg, #FF8FA3, #F4A8B8); }
+    .banner-danger { background: linear-gradient(135deg, #FF6B7A, #FF9FB2); }
+    .banner-gold   { background: linear-gradient(135deg, #C9A84C, #EDD078); }
+
+    /* ── Shared: card ── */
+    .card {
+      background: var(--white);
+      border-radius: 14px;
+      padding: 18px;
+      margin: 0 16px 14px;
+      box-shadow: 0 2px 10px rgba(244,168,184,.13);
+      border: 1px solid var(--border);
+    }
+
+    /* ── Shared: buttons ── */
+    .btn {
+      display: block;
+      width: calc(100% - 40px);
+      margin: 0 auto 12px;
+      padding: 17px;
+      border: none;
+      border-radius: 50px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      text-align: center;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn:active { filter: brightness(.9); }
+    .btn-pink {
+      background: linear-gradient(135deg, #FF8FA3, #F4A8B8);
+      color: white;
+      box-shadow: 0 4px 16px rgba(244,168,184,.45);
+    }
+    .btn-line {
+      background: #06C755;
+      color: white;
+      box-shadow: 0 4px 14px rgba(6,199,85,.3);
+    }
+
+    /* ── Shared: character image ── */
+    .char {
+      display: block;
+      width: auto;
+      mix-blend-mode: multiply;
+      margin: 0 auto;
+    }
+
+    /* ── Shared: feature list ── */
+    .feat-list { list-style: none; }
+    .feat-list li {
+      padding: 9px 0 9px 22px;
+      position: relative;
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--text);
+      border-bottom: 1px solid #FFF0F4;
+    }
+    .feat-list li:last-child { border-bottom: none; }
+    .feat-list li::before {
+      content: '✦';
+      position: absolute;
+      left: 0; top: 11px;
+      color: var(--pink);
+      font-size: 10px;
+    }
+
+    /* ── Shared: footer ── */
+    .footer {
+      text-align: center;
+      padding: 24px 20px 20px;
+      border-top: 1px solid var(--border);
+      margin-top: 20px;
+    }
+    .footer p { font-size: 11px; color: #BBBBBB; margin-top: 8px; line-height: 1.5; }
+
+    /* ════════════════════════════════
+       SCREEN 1 — START
+    ════════════════════════════════ */
+    #s-start { padding-bottom: 50px; }
+
+    .start-hero {
+      background: linear-gradient(170deg, #FFE4EC 0%, #FFF8F5 58%);
+      padding: 30px 20px 24px;
+      text-align: center;
+    }
+
+    .start-badge {
+      display: inline-block;
+      background: linear-gradient(135deg, var(--coral), var(--pink));
+      color: white;
+      font-size: 12px;
+      font-weight: bold;
+      padding: 5px 18px;
+      border-radius: 20px;
+      margin: 14px 0 10px;
+      letter-spacing: .5px;
+    }
+
+    .start-title {
+      font-size: 23px;
+      font-weight: bold;
+      color: var(--text);
+      line-height: 1.5;
+      margin: 8px 16px 12px;
+    }
+    .start-title em { font-style: normal; color: var(--coral); }
+
+    .start-sub {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.75;
+      padding: 0 16px;
+      margin-bottom: 22px;
+    }
+
+    .check-list {
+      list-style: none;
+      text-align: left;
+      margin: 0 16px 22px;
+      background: var(--white);
+      border-radius: 13px;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+    }
+    .check-list li {
+      font-size: 13px;
+      color: var(--text);
+      padding: 5px 0 5px 22px;
+      position: relative;
+      line-height: 1.55;
+    }
+    .check-list li::before {
+      content: '♡';
+      position: absolute;
+      left: 0;
+      color: var(--pink);
+    }
+
+    .start-note {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    /* ════════════════════════════════
+       SCREEN 2 — QUIZ
+    ════════════════════════════════ */
+    #s-quiz { min-height: 100vh; }
+
+    .quiz-head {
+      background: var(--white);
+      padding: 12px 16px 10px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      box-shadow: 0 1px 5px rgba(0,0,0,.05);
+    }
+    .quiz-head .logo-block { margin-bottom: 10px; }
+
+    .prog-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .prog-row span { font-size: 11px; }
+    .prog-row span:first-child { color: var(--muted); }
+    .prog-row span:last-child  { color: var(--pink-dark); font-weight: bold; }
+
+    .prog-bg {
+      height: 5px;
+      background: #F5DDE5;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .prog-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--coral), var(--pink));
+      border-radius: 10px;
+      transition: width .4s ease;
+    }
+
+    .quiz-body { padding: 28px 20px 40px; }
+    .q-num {
+      font-size: 11px;
+      color: var(--pink-dark);
+      font-weight: bold;
+      letter-spacing: 2px;
+      margin-bottom: 10px;
+    }
+    .q-text {
+      font-size: 18px;
+      font-weight: bold;
+      color: var(--text);
+      line-height: 1.65;
+      margin-bottom: 28px;
+    }
+
+    .ans-btn {
+      display: block;
+      width: 100%;
+      padding: 16px;
+      margin-bottom: 10px;
+      background: var(--white);
+      border: 2px solid var(--border);
+      border-radius: 13px;
+      font-size: 15px;
+      font-weight: bold;
+      color: var(--text);
+      cursor: pointer;
+      text-align: center;
+      transition: background .15s, border-color .15s, color .15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .ans-btn.picked,
+    .ans-btn:active {
+      background: linear-gradient(135deg, #FF8FA3, #F4A8B8);
+      border-color: transparent;
+      color: white;
+    }
+    .ans-btn:disabled { opacity: .6; pointer-events: none; }
+
+    /* ════════════════════════════════
+       SCREEN 3 — CALCULATING
+    ════════════════════════════════ */
+    #s-calc .calc-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      text-align: center;
+      padding: 40px 20px;
+    }
+
+    .spinner {
+      width: 52px;
+      height: 52px;
+      border: 4px solid var(--border);
+      border-top-color: var(--coral);
+      border-radius: 50%;
+      animation: spin .75s linear infinite;
+      margin: 0 auto 20px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .calc-msg { font-size: 15px; color: var(--muted); line-height: 1.7; margin-bottom: 6px; }
+    .calc-sub  { font-size: 12px; color: #C0C0C0; }
+
+    /* ════════════════════════════════
+       SCREEN 4 — RESULT
+    ════════════════════════════════ */
+    #s-result { padding-bottom: 24px; }
+
+    .res-hero {
+      background: linear-gradient(165deg, #FFE0EC 0%, #FFF8F5 65%);
+      padding: 18px 20px 26px;
+      text-align: center;
+    }
+    .res-label {
+      font-size: 11px;
+      letter-spacing: 4px;
+      color: var(--pink-dark);
+      font-weight: bold;
+      margin: 14px 0 12px;
+    }
+    .res-pre  { font-size: 14px; color: var(--text); margin-bottom: 4px; }
+    .res-name {
+      font-size: 27px;
+      font-weight: bold;
+      background: linear-gradient(135deg, #E0728E, #C9A84C);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1.3;
+      margin-bottom: 2px;
+    }
+    .res-desu { font-size: 19px; color: var(--text); margin-bottom: 16px; }
+    .res-catch {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.85;
+      white-space: pre-line;
+    }
+
+    .scroll-hint {
+      text-align: center;
+      padding: 11px 0 4px;
+      font-size: 11px;
+      color: var(--pink);
+    }
+    .scroll-hint span {
+      display: inline-block;
+      animation: bob 1.3s ease-in-out infinite;
+    }
+    @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(4px)} }
+
+    .danger-box {
+      background: #FFF5F7;
+      border-left: 4px solid var(--coral);
+      border-radius: 0 13px 13px 0;
+      padding: 14px 16px;
+      margin: 0 16px 14px;
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--text);
+    }
+
+    .action-box {
+      border: 2px solid var(--gold-light);
+      border-radius: 13px;
+      padding: 16px;
+      margin: 0 16px 22px;
+      background: linear-gradient(135deg, #FFFDF0, #FFF8F5);
+    }
+    .action-ttl {
+      font-size: 10px;
+      font-weight: bold;
+      color: var(--gold);
+      letter-spacing: 2px;
+      margin-bottom: 8px;
+    }
+    .action-txt {
+      font-size: 15px;
+      font-weight: bold;
+      color: var(--text);
+      line-height: 1.75;
+      white-space: pre-line;
+    }
+
+    /* ════════════════════════════════
+       SCREEN 5 — CTA
+    ════════════════════════════════ */
+    #s-cta { padding-bottom: 50px; }
+
+    .cta-hero {
+      background: linear-gradient(165deg, #FFE0EC 0%, #FFF8F5 60%);
+      padding: 24px 20px 20px;
+      text-align: center;
+    }
+    .cta-hero h2 {
+      font-size: 17px;
+      color: var(--text);
+      line-height: 1.6;
+      margin: 12px 0 6px;
+    }
+    .cta-hero p { font-size: 13px; color: var(--muted); line-height: 1.65; }
+
+    .tok-card {
+      background: var(--white);
+      border-radius: 14px;
+      padding: 16px;
+      margin: 0 16px 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(244,168,184,.1);
+    }
+    .tok-tag {
+      display: inline-block;
+      background: linear-gradient(135deg, var(--coral), var(--pink));
+      color: white;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 3px 10px;
+      border-radius: 20px;
+      margin-bottom: 8px;
+    }
+    .tok-title {
+      font-size: 15px;
+      font-weight: bold;
+      color: var(--text);
+      margin-bottom: 4px;
+      line-height: 1.4;
+    }
+    .tok-desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 12px;
+      line-height: 1.6;
+    }
+    .btn-dl {
+      display: block;
+      width: 100%;
+      padding: 11px;
+      background: linear-gradient(135deg, var(--gold), var(--gold-light));
+      color: white;
+      border: none;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      text-align: center;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn-dl:active { filter: brightness(.9); }
+
+    .sep {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      margin: 22px 20px;
+      position: relative;
+    }
+    .sep::before, .sep::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      width: 30%;
+      height: 1px;
+      background: var(--border);
+    }
+    .sep::before { left: 0; }
+    .sep::after  { right: 0; }
+
+    .cta-msg { text-align: center; margin: 0 20px 20px; }
+    .cta-msg h3 { font-size: 17px; color: var(--text); line-height: 1.55; margin-bottom: 9px; }
+    .cta-msg p  { font-size: 13px; color: var(--muted); line-height: 1.75; }
+
+    /* ── Gift items (ボタンなし) ── */
+    .gift-intro {
+      text-align: center;
+      font-size: 14px;
+      color: var(--text);
+      line-height: 1.75;
+      margin: 0 20px 16px;
+      padding: 14px 16px;
+      background: linear-gradient(135deg, #FFF0F5 0%, #FFF8F5 100%);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .gift-item {
+      background: var(--white);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin: 0 16px 10px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(244,168,184,.1);
+    }
+    .gift-tag {
+      display: inline-block;
+      background: linear-gradient(135deg, var(--coral), var(--pink));
+      color: white;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 3px 10px;
+      border-radius: 20px;
+      margin-bottom: 7px;
+    }
+    .gift-name {
+      font-size: 14px;
+      font-weight: bold;
+      color: var(--text);
+      margin-bottom: 4px;
+      line-height: 1.4;
+    }
+    .gift-desc {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* ── Keyword box ── */
+    .keyword-box {
+      background: linear-gradient(135deg, #FFF0F5, #FFFBEC);
+      border: 2px solid var(--gold);
+      border-radius: 18px;
+      margin: 8px 16px 28px;
+      padding: 22px 16px 18px;
+      text-align: center;
+    }
+    .keyword-box-title {
+      font-size: 13px;
+      font-weight: bold;
+      color: var(--gold);
+      margin-bottom: 14px;
+      letter-spacing: .04em;
+    }
+    .keyword-box-step {
+      font-size: 13px;
+      color: var(--text);
+      margin: 4px 0;
+    }
+    .keyword-word {
+      font-size: 30px;
+      font-weight: bold;
+      color: var(--pink-dark);
+      padding: 8px 28px;
+      background: white;
+      border-radius: 50px;
+      display: inline-block;
+      margin: 10px 0;
+      box-shadow: 0 3px 10px rgba(224,114,142,.2);
+      letter-spacing: .12em;
+    }
+    .keyword-note {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 10px;
+      line-height: 1.6;
+    }
+
+    /* ── Soft CTA ── */
+    .soft-cta-section {
+      text-align: center;
+      margin: 0 20px 36px;
+    }
+    .soft-cta-ttl {
+      font-size: 18px;
+      font-weight: bold;
+      color: var(--text);
+      line-height: 1.65;
+      margin-bottom: 12px;
+    }
+    .soft-cta-body {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.9;
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ══════════════════════════════════════
+       SCREEN 1 — START
+  ══════════════════════════════════════ -->
+  <div id="s-start" class="screen active">
+
+    <div class="start-hero">
+      <!-- ロゴ（大） -->
+      <div class="logo-block" style="padding-top:6px; padding-bottom:12px;">
+        <img src="../../ロゴ/会社ロゴ(文字修正).png"
+             alt="eight infinity love" style="width:180px;">
+      </div>
+      <div class="gold-line" style="margin-bottom:18px;"></div>
+
+      <!-- キャラクター -->
+      <img id="char-top" class="char" style="height:200px; margin-bottom:6px;" src="" alt="おうじりみ">
+
+      <div class="start-badge">✦ 婚活タイプ 無料診断 ✦</div>
+
+      <h1 class="start-title">
+        あなたの婚活、<br>
+        <em>時間を無駄に</em>して<br>
+        いませんか？
+      </h1>
+    </div>
+
+    <p class="start-sub" style="padding-top:18px;">
+      婚活を頑張っているのに結果が出ない人には、<br>
+      必ず「共通のパターン」があります。<br>
+      12問に答えるだけで、<br>
+      あなたの婚活タイプがわかります。
+    </p>
+
+    <ul class="check-list">
+      <li>婚活が長引く本当の理由がわかる</li>
+      <li>自分のパターンに気づける</li>
+      <li>今日からやるべき1アクションが明確になる</li>
+      <li>診断後に3つの無料特典シートをプレゼント</li>
+    </ul>
+
+    <p class="start-note">所要時間：約2分 ／ 全12問</p>
+
+    <button class="btn btn-pink" onclick="startQuiz()">診断をはじめる ▶</button>
+
+    <div class="footer">
+      <div class="logo-block">
+        <img src="../../ロゴ/会社ロゴ(文字修正).png"
+             alt="eight infinity love" style="width:110px;">
+      </div>
+      <p>eight infinity love｜結婚相談所（IBJ正規加盟）</p>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       SCREEN 2 — QUIZ
+  ══════════════════════════════════════ -->
+  <div id="s-quiz" class="screen">
+
+    <div class="quiz-head">
+      <div class="logo-block">
+        <img src="../../ロゴ/会社ロゴ(文字修正).png"
+             alt="eight infinity love" style="width:80px;">
+      </div>
+      <div class="prog-row">
+        <span>質問 <span id="q-now">1</span> / 12</span>
+        <span id="q-pct">0%</span>
+      </div>
+      <div class="prog-bg">
+        <div class="prog-fill" id="prog" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="quiz-body">
+      <div class="q-num" id="q-num">Q 1</div>
+      <div class="q-text" id="q-text">読み込み中...</div>
+      <button class="ans-btn" id="ans-yes"   onclick="pick(this,2)">はい</button>
+      <button class="ans-btn" id="ans-maybe" onclick="pick(this,1)">どちらともいえない</button>
+      <button class="ans-btn" id="ans-no"    onclick="pick(this,0)">いいえ</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       SCREEN 3 — CALCULATING
+  ══════════════════════════════════════ -->
+  <div id="s-calc" class="screen">
+    <div class="calc-inner">
+      <div class="logo-block" style="margin-bottom:28px;">
+        <img src="../../ロゴ/会社ロゴ(文字修正).png"
+             alt="eight infinity love" style="width:130px;">
+      </div>
+      <div class="spinner"></div>
+      <p class="calc-msg">あなたの婚活タイプを<br>分析しています…</p>
+      <p class="calc-sub">少々お待ちください</p>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       SCREEN 4 — RESULT
+  ══════════════════════════════════════ -->
+  <div id="s-result" class="screen">
+
+    <div class="res-hero">
+      <!-- ロゴ（中） -->
+      <div class="logo-block" style="padding-top:10px; padding-bottom:6px;">
+        <img src="../../ロゴ/会社ロゴ(文字修正).png"
+             alt="eight infinity love" style="width:120px;">
+      </div>
+      <div class="gold-line" style="margin-bottom:14px;"></div>
+
+      <div class="res-label">✦ 診 断 結 果 ✦</div>
+      <div class="res-pre">あなたは</div>
+      <div class="res-name" id="r-name"></div>
+      <div class="res-desu">です。</div>
+      <p class="res-catch" id="r-catch"></p>
+
+      <!-- タイプ別キャラクター -->
+      <img id="r-char" class="char" style="height:180px; margin-top:16px;" src="" alt="キャラクター">
+    </div>
+
+    <div class="scroll-hint"><span>▼ スクロールして続きへ ▼</span></div>
+
+    <div class="banner banner-pink">このタイプの特徴</div>
+    <div class="card">
+      <ul class="feat-list" id="r-feats"></ul>
+    </div>
+
+    <div class="banner banner-danger">このままだと…</div>
+    <div class="danger-box" id="r-danger"></div>
+
+    <div class="banner banner-gold">今すぐやること</div>
+    <div class="action-box">
+      <div class="action-ttl">✦ ONE ACTION ✦</div>
+      <div class="action-txt" id="r-action"></div>
+    </div>
+
+    <!-- ─── 無料特典セクション ─── -->
+    <div class="banner banner-pink" style="margin-top:32px;">あなたへの無料特典</div>
+
+    <div class="gift-intro">
+      診断お疲れさまでした。<br>
+      3つの特典シートをLINEでお届けします。
+    </div>
+
+    <div class="gift-item">
+      <div class="gift-tag">特典①</div>
+      <div class="gift-name">婚活 無駄チェック診断シート</div>
+      <div class="gift-desc">「また1年無駄にしますか？」<br>自分の婚活のズレを確認できるシートです。</div>
+    </div>
+
+    <div class="gift-item">
+      <div class="gift-tag">特典②</div>
+      <div class="gift-name">結婚するべき相手の見極めシート</div>
+      <div class="gift-desc">「迷ったらこれで判断」<br>感情ではなく基準で決断するためのシートです。</div>
+    </div>
+
+    <div class="gift-item">
+      <div class="gift-tag">特典③</div>
+      <div class="gift-name">婚活を終わらせるための期限設計シート</div>
+      <div class="gift-desc">「早く動かなきゃ」と感じてから始める<br>具体的な期限と行動計画のシートです。</div>
+    </div>
+
+    <!-- 受け取り方 -->
+    <div class="keyword-box">
+      <div class="keyword-box-title">💌 特典の受け取り方</div>
+      <p class="keyword-box-step">LINEのトーク画面を開いて</p>
+      <div class="keyword-word">特 典</div>
+      <p class="keyword-box-step">と送ってください</p>
+      <p class="keyword-note">3つのPDFが自動で届きます</p>
+    </div>
+
+    <!-- ─── ソフトCTA ─── -->
+    <div class="gold-line" style="margin:0 20px 24px;"></div>
+
+    <img id="char-cta" class="char" style="height:155px; margin:0 auto 20px;" src="" alt="おうじりみ">
+
+    <div class="soft-cta-section">
+      <h3 class="soft-cta-ttl">特典を読んで<br>「動き出したい」と感じたら</h3>
+      <p class="soft-cta-body">
+        そのままLINEでメッセージを送ってください。<br>
+        まずは一緒に、今の状況を整理しましょう。
+      </p>
+    </div>
+
+    <div class="footer">
+      <div class="logo-block">
+        <img src="../../ロゴ/会社ロゴ(文字修正).png"
+             alt="eight infinity love" style="width:110px;">
+      </div>
+      <p>eight infinity love｜結婚相談所（IBJ正規加盟）</p>
+    </div>
+  </div>
+
+</div><!-- #app -->
+
+<script>
+  /* ─────────────────────────────────
+     画像パス設定
+  ───────────────────────────────── */
+  const CHAR_DIR    = "../../会社イラストキャラクター/";
+  const CHAR_PREFIX = "ChatGPT Image 2025年12月20日 ";
+
+  function charSrc(file) {
+    return CHAR_DIR + encodeURIComponent("ChatGPT Image 2025年12月20日 " + file);
+  }
+
+  /* ─────────────────────────────────
+     問題データ（12問 × 4タイプ）
+  ───────────────────────────────── */
+  const Qs = [
+    /* 待合室タイプ (Q1〜Q3) */
+    "連絡や次のデートの誘いは、相手から来るのを待つことが多い",
+    "婚活の場で「また会いたい」「次はここへ行きたい」と自分から提案したことがほとんどない",
+    "交際中の相手に対して、結婚の話や進展を自分から切り出せずにいる（または切り出したことがない）",
+
+    /* 試着だけタイプ (Q4〜Q6) */
+    "「もっといい人がいるかもしれない」と思って、なかなか次に進む決断ができない",
+    "条件は悪くない相手でも「ときめきがない」「何か違う気がする」という理由で断ったことがある",
+    "過去に交際や前進のチャンスがあったが、「もう少し様子を見てから」と判断を先延ばしした経験がある",
+
+    /* 賞味期限見ないタイプ (Q7〜Q9) */
+    "「結婚は〇月までに」という具体的な期限を、今この瞬間に言葉で言えない",
+    "「まだ若いから大丈夫」「いつかうまくいく」と思っていることがある",
+    "婚活を始めて1年以上経つが、やり方を大きく変えたことがない",
+
+    /* 逆方向電車タイプ (Q10〜Q12) */
+    "毎月お見合いや婚活の活動はしているが、交際・成婚に至っていない",
+    "「一生懸命やっているから、きっとうまくいく」と思っている",
+    "婚活で「頑張っている」という手応えはあるが、半年前と状況がほとんど変わっていない"
+  ];
+
+  /* ─────────────────────────────────
+     診断結果データ
+  ───────────────────────────────── */
+  const TYPES = [
+    {
+      name:  "待合室タイプ",
+      catch: "番号が呼ばれるのをじっと待っている状態です。\nでも婚活に、自動で番号を呼んでくれる人はいません。",
+      feats: [
+        "連絡も、誘いも、進展も「相手から」を待っている",
+        "自分の意思を出すことへの抵抗がある",
+        "「受け身でいることが優しさ」だと思っている"
+      ],
+      danger: "待ち続けた時間だけが消えていきます。相手も「この人は本気なのか」と判断できず、離れていきます。",
+      action: "「次回会うなら〇〇に行きたい」\nまず、この一言を自分から言ってみてください。",
+      char:   "04_57_14.png"
+    },
+    {
+      name:  "試着だけタイプ",
+      catch: "何年試着しても、服は自分のものになりません。\n試着室に費やしてきた時間は、戻ってきません。",
+      feats: [
+        "たくさん会うが、決断できない",
+        "「もっといい人」を探し続けている",
+        "「ときめき」を唯一の判断基準にしている"
+      ],
+      danger: "判断基準がない限り、何人と会っても結論は出ません。「また決めきれなかった」を繰り返すだけです。",
+      action: "「ときめき以外で、この人と進める理由を3つ探す」\nこれができれば、判断は変わります。",
+      char:   "04_56_28.png"
+    },
+    {
+      name:  "賞味期限見ないタイプ",
+      catch: "冷蔵庫の奥に入れたまま、いつか使おうと思っている。\n気づいたとき、賞味期限はとっくに切れています。",
+      feats: [
+        "婚活に明確な期限を決めていない",
+        "「まだ大丈夫」という感覚がある",
+        "やり方を変えずに同じことを続けている"
+      ],
+      danger: "「気づいたら〇歳になっていた」が現実になります。危機感のないまま続けることが、最も時間を失うパターンです。",
+      action: "「結婚する期限を今日中に決める」\nまず日付だけ決めることからやってください。",
+      char:   "04_57_42.png"
+    },
+    {
+      name:  "逆方向電車タイプ",
+      catch: "一生懸命乗り続けているのに、気づいたら目的地と逆方向。\n頑張るほど、ゴールから遠ざかっています。",
+      feats: [
+        "行動量は多い・一生懸命やっている",
+        "でも半年前から状況が変わっていない",
+        "「続ければうまくいく」と信じている"
+      ],
+      danger: "やり方を変えない限り、また同じ1年を繰り返します。頑張ることと、正しい方向に進むことは別の話です。",
+      action: "「今の婚活で半年前と何が変わったか、正直に書き出す」\n変化がないなら、やり方を変える必要があります。",
+      char:   "04_56_38.png"
+    }
+  ];
+
+  const IDEAL = {
+    name:  "乗換案内タイプ",
+    catch: "目的地が決まっていて、最短ルートで動いています。\nこの状態で正しく続ければ、成婚は遠くありません。",
+    feats: [
+      "期限と目標が明確にある",
+      "判断基準を持って動いている",
+      "受け身ではなく自分から動ける"
+    ],
+    danger: "あとは正しい乗り換えをするだけです。惰性で同じルートを走り続けないよう、定期的に見直しましょう。",
+    action: "「今の設計に間違いがないか、一度確認する」\nあと少しの調整で、結果が出る段階にいます。",
+    char:   "04_57_26.png"
+  };
+
+  /* ─────────────────────────────────
+     状態変数
+  ───────────────────────────────── */
+  let scores  = [0, 0, 0, 0];
+  let current = 0;
+  let locked  = false;
+
+  /* ─────────────────────────────────
+     初期化
+  ───────────────────────────────── */
+  window.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('char-top').src = charSrc("04_55_57.png");
+    document.getElementById('char-cta').src = charSrc("04_57_14.png");
+  });
+
+  /* ─────────────────────────────────
+     画面遷移
+  ───────────────────────────────── */
+  function goTo(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    window.scrollTo({ top: 0 });
+  }
+
+  /* ─────────────────────────────────
+     クイズ
+  ───────────────────────────────── */
+  function startQuiz() {
+    scores  = [0, 0, 0, 0];
+    current = 0;
+    locked  = false;
+    goTo('s-quiz');
+    renderQ();
+  }
+
+  function renderQ() {
+    locked = false;
+    const pct = Math.round((current / 12) * 100);
+    document.getElementById('q-now').textContent  = current + 1;
+    document.getElementById('q-pct').textContent  = pct + '%';
+    document.getElementById('prog').style.width   = pct + '%';
+    document.getElementById('q-num').textContent  = 'Q ' + (current + 1);
+    document.getElementById('q-text').textContent = Qs[current];
+    document.querySelectorAll('.ans-btn').forEach(b => {
+      b.classList.remove('picked');
+      b.disabled = false;
+    });
+  }
+
+  function pick(btn, score) {
+    if (locked) return;
+    locked = true;
+
+    btn.classList.add('picked');
+    document.querySelectorAll('.ans-btn').forEach(b => b.disabled = true);
+
+    const typeIdx = Math.floor(current / 3);
+    scores[typeIdx] += score;
+    current++;
+
+    setTimeout(() => {
+      if (current >= 12) {
+        goTo('s-calc');
+        setTimeout(showResult, 2000);
+      } else {
+        renderQ();
+      }
+    }, 340);
+  }
+
+  /* ─────────────────────────────────
+     結果表示
+  ───────────────────────────────── */
+  function showResult() {
+    const maxScore = Math.max(...scores);
+    const result   = maxScore <= 2 ? IDEAL : TYPES[scores.indexOf(maxScore)];
+
+    document.getElementById('r-name').textContent  = result.name;
+    document.getElementById('r-catch').textContent = result.catch;
+    document.getElementById('r-feats').innerHTML   =
+      result.feats.map(f => `<li>${f}</li>`).join('');
+    document.getElementById('r-danger').textContent = result.danger;
+    document.getElementById('r-action').textContent = result.action;
+    document.getElementById('r-char').src           = charSrc(result.char);
+
+    goTo('s-result');
+  }
+
+  /* ─────────────────────────────────
+     仮アラート（後でURLに差し替え）
+  ───────────────────────────────── */
+</script>
+</body>
+</html>
